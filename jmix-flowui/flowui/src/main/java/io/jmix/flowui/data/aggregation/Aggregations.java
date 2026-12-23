@@ -27,19 +27,28 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.sql.Time;
 import java.time.*;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
  * Class that is responsible for registering and managing aggregation strategies for various data types.
  * It provides mechanisms for retrieving the appropriate aggregation logic based on the Java class type.
+ * <p>
+ * Besides the built-in aggregations, all {@link Aggregation} beans of the application context are registered for
+ * their {@link Aggregation#getResultClass() result classes}. So an application or an add-on can support a custom
+ * datatype by declaring a bean. Such a bean takes precedence over the built-in aggregation for the same class. If there
+ * are several beans for the same class, the one with the highest precedence is used, see
+ * {@link org.springframework.core.annotation.Order}.
  */
 @Component("flowui_Aggregations")
 public class Aggregations {
 
     protected DatatypeRegistry datatypeRegistry;
+    protected List<Aggregation<?>> customAggregations = Collections.emptyList();
 
     @SuppressWarnings("rawtypes")
     protected Map<Class, Aggregation> datatypeToAggregation;
@@ -47,6 +56,11 @@ public class Aggregations {
     @Autowired
     public void setDatatypeRegistry(DatatypeRegistry datatypeRegistry) {
         this.datatypeRegistry = datatypeRegistry;
+    }
+
+    @Autowired(required = false)
+    public void setCustomAggregations(List<Aggregation<?>> customAggregations) {
+        this.customAggregations = customAggregations;
     }
 
     /**
@@ -60,6 +74,7 @@ public class Aggregations {
     public <T> Aggregation<T> get(Class<T> clazz) {
         if (datatypeToAggregation == null) {
             registerDatatypes();
+            registerCustomAggregations();
         }
 
         //noinspection unchecked
@@ -90,6 +105,17 @@ public class Aggregations {
         register(datatypeRegistry.get(byte[].class), new CountAggregation<>(byte[].class));
         register(datatypeRegistry.get(String.class), new CountAggregation<>(String.class));
         register(datatypeRegistry.get(UUID.class), new CountAggregation<>(UUID.class));
+    }
+
+    /**
+     * Registers the {@link Aggregation} beans for their result classes.
+     */
+    protected void registerCustomAggregations() {
+        // The beans are sorted from the highest precedence to the lowest one, so the last put must be the first bean.
+        for (int i = customAggregations.size() - 1; i >= 0; i--) {
+            Aggregation<?> aggregation = customAggregations.get(i);
+            datatypeToAggregation.put(aggregation.getResultClass(), aggregation);
+        }
     }
 
     protected <T> void register(Datatype<?> datatype, Aggregation<T> aggregation) {
