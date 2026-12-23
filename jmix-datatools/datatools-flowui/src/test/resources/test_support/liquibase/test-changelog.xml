@@ -240,4 +240,18 @@
                                  referencedTableName="TEST_INSPECTOR_BUILDING"
                                  referencedColumnNames="ID"/>
     </changeSet>
+    <changeSet author="test" id="inspector-embedded-owner">
+        <createTable tableName="TEST_INSPECTOR_EMBEDDED_OWNER">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="CITY" type="varchar(255)"/>
+            <column name="STREET" type="varchar(255)"/>
+        </createTable>
+    </changeSet>
+
 </databaseChangeLog>
