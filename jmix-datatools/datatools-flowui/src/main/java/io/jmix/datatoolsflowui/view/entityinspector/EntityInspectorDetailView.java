@@ -542,7 +542,8 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
         // Loading the children replaces the content of the owner's collection. With the same entities the owner
         // stays clean, and resetting it would drop the collection baseline that its later changes are measured
         // against. The owner is reset only when the loaded children differ, e.g. lack the soft-deleted ones.
-        if (dataContext.isModified(parent.getItem())) {
+        // A new owner is always kept modified, otherwise it would not be saved without changing its attributes.
+        if (dataContext.isModified(parent.getItem()) && !entityStates.isNew(parent.getItem())) {
             dataContext.setModified(parent.getItem(), false);
         }
         return container;

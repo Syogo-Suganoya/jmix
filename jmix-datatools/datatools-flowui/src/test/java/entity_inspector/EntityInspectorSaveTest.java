@@ -111,6 +111,17 @@ public class EntityInspectorSaveTest {
     }
 
     @Test
+    void saveWithoutClosingButton_unchangedNewEntityWithCollection_isSaved() {
+        EntityInspectorDetailView view =
+                navigateToInspector(InspectorCompositionMaster.class, EntityInspectorDetailView.NEW_ENTITY_ID);
+        InspectorCompositionMaster master = (InspectorCompositionMaster) view.getEditedEntity();
+
+        findSaveWithoutClosingButton(view).click();
+
+        assertTrue(dataManager.load(Id.of(master)).optional().isPresent());
+    }
+
+    @Test
     void saveWithoutClosingButton_compositionItemDialog_isHidden() {
         InspectorCompositionMaster master = createMaster();
         InspectorCompositionItem item = metadata.create(InspectorCompositionItem.class);
