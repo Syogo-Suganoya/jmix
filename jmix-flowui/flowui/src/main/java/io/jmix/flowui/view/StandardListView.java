@@ -46,12 +46,16 @@ public class StandardListView<E> extends StandardView implements LookupView<E>, 
     protected Consumer<Collection<E>> selectionHandler;
     protected Predicate<ValidationContext<E>> selectionValidator;
 
+    // Whether the selection handler is already invoked since the view was opened.
+    protected boolean selectionHandled = false;
+
     public StandardListView() {
         addBeforeShowListener(this::onBeforeShow);
         addReadyListener(this::onReady);
     }
 
     private void onBeforeShow(BeforeShowEvent event) {
+        selectionHandled = false;
         setupSaveShortcut();
     }
 
@@ -165,6 +169,12 @@ public class StandardListView<E> extends StandardView implements LookupView<E>, 
                     "Window was not opened as Lookup");
         }
 
+        if (selectionHandled) {
+            // The request is sent before the client receives the response that closes the view,
+            // e.g. the second click of a double click on the "Select" button.
+            return OperationResult.fail();
+        }
+
         Collection<E> selectedItems = getLookupComponent().getSelectedItems();
 
         return validateSelectedItems(selectedItems)
@@ -182,6 +192,11 @@ public class StandardListView<E> extends StandardView implements LookupView<E>, 
     }
 
     protected OperationResult doSelect(Collection<E> items) {
+        if (selectionHandled) {
+            return OperationResult.fail();
+        }
+        selectionHandled = true;
+
         getSelectionHandler().ifPresent(selectHandler ->
                 selectHandler.accept(items));
 
