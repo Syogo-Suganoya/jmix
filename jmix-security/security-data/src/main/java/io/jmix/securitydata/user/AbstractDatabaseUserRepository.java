@@ -322,10 +322,12 @@ public abstract class AbstractDatabaseUserRepository<T extends UserDetails> impl
         } else if (event.getType() == EntityChangedEvent.Type.UPDATED) {
             if (Objects.equals(event.getEntityId().getEntityClass(), getUserClass())) {
                 if (isUserDisabled(event)) {
-                    UserDetails userDetails = dataManager.load(event.getEntityId()).one();
-                    if (!userDetails.isEnabled()) {
-                        eventPublisher.publishEvent(new UserDisabledEvent(userDetails.getUsername()));
-                    }
+                    // A soft-deleted user is not loaded. UserRemovedEvent has been published for it on deletion, and
+                    // its username may already belong to another user.
+                    dataManager.load(event.getEntityId()).optional()
+                            .filter(userDetails -> !userDetails.isEnabled())
+                            .ifPresent(userDetails ->
+                                    eventPublisher.publishEvent(new UserDisabledEvent(userDetails.getUsername())));
                 }
             }
         }
