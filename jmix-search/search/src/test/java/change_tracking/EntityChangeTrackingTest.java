@@ -637,6 +637,21 @@ public class EntityChangeTrackingTest {
     }
 
     @Test
+    @DisplayName("Creation of reference linked to existing indexed entity leads to queue item enqueueing")
+    public void createReferenceLinkedToIndexedEntity() {
+        TestRootEntity rootEntity = ewm.createTestRootEntity().save();
+        indexingQueueItemsTracker.clear();
+
+        TestReferenceEntity reference = metadata.create(TestReferenceEntity.class);
+        reference.setTextValue("Some text value");
+        reference.setTestRootEntityManyToOne(rootEntity);
+        dataManager.save(reference);
+
+        boolean enqueued = indexingQueueItemsTracker.containsQueueItemsForEntityAndOperation(rootEntity, IndexingOperation.INDEX, 1);
+        Assert.assertTrue(enqueued);
+    }
+
+    @Test
     @DisplayName("Changing of one-to-many references leads to queue item enqueueing (Soft Delete)")
     public void changeOneToManyReferences() {
         TestReferenceEntity firstReference = ewm.createTestReferenceEntity().save();

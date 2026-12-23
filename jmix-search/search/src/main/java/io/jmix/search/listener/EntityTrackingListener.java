@@ -41,6 +41,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
+import static io.jmix.core.event.EntityChangedEvent.Type.CREATED;
 import static io.jmix.core.event.EntityChangedEvent.Type.DELETED;
 import static io.jmix.core.event.EntityChangedEvent.Type.UPDATED;
 
@@ -154,7 +155,13 @@ public class EntityTrackingListener implements DataStoreEventListener, DataStore
             }
         }
 
-        if (UPDATED == eventType) {
+        if (CREATED == eventType) {
+            Set<Id<?>> dependentEntityIds = dependentEntitiesResolver.getEntityIdsDependentOnCreatedEntity(entityId, metaClass);
+
+            if (!dependentEntityIds.isEmpty()) {
+                indexingQueueManager.enqueueIndexCollectionByEntityIds(dependentEntityIds);
+            }
+        } else if (UPDATED == eventType) {
             Set<Id<?>> dependentEntityIds = dependentEntitiesResolver.getEntityIdsDependentOnUpdatedEntity(entityId, metaClass, changes);
 
             if (!dependentEntityIds.isEmpty()) {

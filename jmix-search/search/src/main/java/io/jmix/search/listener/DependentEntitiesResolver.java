@@ -28,7 +28,7 @@ import java.util.Set;
 
 /**
  * The {@code DependentEntitiesResolver} is responsible for determining the set of entities
- * that are dependent on a specific entity when that entity is updated or removed.
+ * that are dependent on a specific entity when that entity is created, updated or removed.
  * It uses configurations and dependency metadata to resolve the dependent entity IDs.
  */
 @Component("search_DependentEntitiesResolver")
@@ -58,6 +58,21 @@ public class DependentEntitiesResolver {
         dependenciesMetaData =
                 indexConfigurationManager.getDependenciesMetaDataForUpdate(updatedEntityId.getEntityClass(), changes.getAttributes());
         return dependentEntitiesLoader.loadDependentEntityIds(updatedEntityId, metaClass, dependenciesMetaData);
+    }
+
+    /**
+     * Returns the ids of the entities that should be re-indexed as a result of the creation of the entity with the
+     * given id, that is the ones that the new entity is already linked to.
+     *
+     * @param createdEntityId the id of the entity that was created
+     * @param metaClass       the {@link MetaClass} of the entity that was created
+     * @return the ids of the entities that should be re-indexed
+     */
+    public Set<Id<?>> getEntityIdsDependentOnCreatedEntity(Id<?> createdEntityId, MetaClass metaClass) {
+        // A new entity affects the same documents as a removed one: all that include any of its data.
+        Map<MetaClass, Set<MetaPropertyPath>> dependenciesMetaData =
+                indexConfigurationManager.getDependenciesMetaDataForDelete(createdEntityId.getEntityClass());
+        return dependentEntitiesLoader.loadDependentEntityIds(createdEntityId, metaClass, dependenciesMetaData);
     }
 
     /**
