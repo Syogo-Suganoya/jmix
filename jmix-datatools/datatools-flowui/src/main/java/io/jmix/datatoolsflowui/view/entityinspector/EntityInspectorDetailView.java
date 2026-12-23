@@ -428,15 +428,19 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
                     break;
                 case EMBEDDED:
                     Object propertyValue = EntityValues.getValue(item, metaProperty.getName());
-                    if (propertyValue != null) {
-                        propertyValue = dataContext.merge(propertyValue);
-                    }
+                    boolean embeddedInitialized = propertyValue != null;
+                    propertyValue = embeddedInitialized
+                            ? dataContext.merge(propertyValue)
+                            : metadata.create(metaProperty.getRange().asClass());
                     InstanceContainer embeddedContainer = dataComponents.createInstanceContainer(
                             metaProperty.getRange().asClass().getJavaClass(),
                             selectedContainer,
                             metaProperty.getName()
                     );
                     embeddedContainer.setItem(propertyValue);
+                    if (!embeddedInitialized) {
+                        setEmbeddedOnFirstChange(selectedContainer, embeddedContainer, metaProperty);
+                    }
                     FormLayout embeddedForm = InspectorFormLayoutBuilder.from(
                                     getApplicationContext(),
                                     embeddedContainer,
@@ -458,6 +462,21 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
         if (tabs.getTabCount() != 0) {
             tabs.setVisible(true);
         }
+    }
+
+    /**
+     * Sets the embedded instance created for a null attribute to the edited entity when the user changes any of its
+     * attributes. It is not set at once, because the edited entity would become modified just by opening the view.
+     */
+    protected void setEmbeddedOnFirstChange(InstanceContainer<Object> ownerContainer,
+                                            InstanceContainer<Object> embeddedContainer,
+                                            MetaProperty embeddedProperty) {
+        embeddedContainer.addItemPropertyChangeListener(event -> {
+            Object owner = ownerContainer.getItem();
+            if (EntityValues.getValue(owner, embeddedProperty.getName()) == null) {
+                EntityValues.setValue(owner, embeddedProperty.getName(), event.getItem());
+            }
+        });
     }
 
     protected void onSelectedTabChange(Tabs.SelectedChangeEvent selectedChangeEvent) {
